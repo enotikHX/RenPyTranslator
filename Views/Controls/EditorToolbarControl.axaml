@@ -1,0 +1,252 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
+             x:Class="RenPyTranslator.Views.Controls.EditorToolbarControl">
+
+    <UserControl.Styles>
+        <Style Selector="Button.ToolbarBtn">
+            <Setter Property="Padding"
+                    Value="6,4" />
+            <Setter Property="Margin"
+                    Value="1" />
+            <Setter Property="MinWidth"
+                    Value="28" />
+            <Setter Property="Height"
+                    Value="28" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Center" />
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+        </Style>
+
+        <Style Selector="Path.ToolbarIcon">
+            <Setter Property="Fill"
+                    Value="{DynamicResource AccentButtonForeground}" />
+            <Setter Property="Stretch"
+                    Value="Uniform" />
+            <Setter Property="Width"
+                    Value="13" />
+            <Setter Property="Height"
+                    Value="13" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border BorderBrush="#30808080"
+            BorderThickness="1"
+            Background="#10808080"
+            Padding="3"
+            CornerRadius="4"
+            Margin="0,0,0,4">
+        <WrapPanel Orientation="Horizontal"
+                   VerticalAlignment="Center">
+            <!-- Группа 1: Буфер обмена / Выделение -->
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Button Classes="ToolbarBtn"
+                        Click="SelectAll_Click"
+                        ToolTip.Tip="Выделить всё">
+                    <Path Classes="ToolbarIcon"
+                          Data="M 0 0 L 4 0 L 4 1 L 1 1 L 1 4 L 0 4 Z M 6 0 L 10 0 L 10 1 L 6 1 Z M 12 0 L 16 0 L 16 4 L 15 4 L 15 1 L 12 1 Z M 16 6 L 16 10 L 15 10 L 15 6 Z M 15 12 L 16 12 L 16 16 L 12 16 L 12 15 L 15 15 Z M 6 15 L 10 15 L 10 16 L 6 16 Z M 0 12 L 1 12 L 1 15 L 4 15 L 4 16 L 0 16 Z M 0 6 L 1 6 L 1 10 L 0 10 Z M 4 4 L 12 4 L 12 12 L 4 12 Z" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="Cut_Click"
+                        ToolTip.Tip="Вырезать">
+                    <Path Classes="ToolbarIcon"
+                          Data="M 7.07882 5.6646 L 8 6.58579 L 12.58579 2 A 2 2 0 0 1 15.41421 2 L 9.41421 8 L 15.41421 14 A 2 2 0 0 1 12.58579 14 L 8 9.41421 L 7.07882 10.3345 A 3.5 3.5 0 1 1 5.6646 8.92118 L 6.58759 8 L 5.6646 7.07882 A 3.5 3.5 0 1 1 7.07882 5.6646 Z M 4 2.25 A 1.75 1.75 0 0 0 4 5.75 A 1.75 1.75 0 0 0 4 2.25 Z M 4 10.25 A 1.75 1.75 0 0 0 4 13.75 A 1.75 1.75 0 0 0 4 10.25 Z" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="Copy_Click"
+                        ToolTip.Tip="Копировать">
+                    <Path Classes="ToolbarIcon"
+                          Data="M 2 0 L 10 0 L 10 2 L 2 2 L 2 10 L 0 10 L 0 2 A 2 2 0 0 1 2 0 Z M 6 4 L 14 4 A 2 2 0 0 1 16 6 L 16 14 A 2 2 0 0 1 14 16 L 6 16 A 2 2 0 0 1 4 14 L 4 6 A 2 2 0 0 1 6 4 Z M 6 6 L 6 6 L 6 14 L 14 14 L 14 6 Z" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="Paste_Click"
+                        ToolTip.Tip="Вставить">
+                    <Path Classes="ToolbarIcon"
+                          Data="M 4 2 L 5.5 2 A 1 1 0 0 1 6.5 1 L 9.5 1 A 1 1 0 0 1 10.5 2 L 12 2 A 2 2 0 0 1 14 4 L 14 13 A 2 2 0 0 1 12 15 L 4 15 A 2 2 0 0 1 2 13 L 2 4 A 2 2 0 0 1 4 2 Z M 11 4 L 11 5 L 5 5 L 5 4 L 4 4 L 4 13 L 12 13 L 12 4 Z M 6 3 L 6 4 L 10 4 L 10 3 Z" />
+                </Button>
+                <Border Width="1"
+                        Height="18"
+                        Background="#30808080"
+                        Margin="4,0"
+                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Группа 2: Оформление текста тегами -->
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Button Classes="ToolbarBtn"
+                        Click="Bold_Click"
+                        ToolTip.Tip="Жирный (Ctrl+B)">
+                    <TextBlock Text="Ж"
+                               FontWeight="Bold" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="Italic_Click"
+                        ToolTip.Tip="Курсив (Ctrl+I)">
+                    <TextBlock Text="К"
+                               FontStyle="Italic" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="Underline_Click"
+                        ToolTip.Tip="Подчёркнутый (Ctrl+U)">
+                    <TextBlock Text="Ч"
+                               TextDecorations="Underline" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="Strikethrough_Click"
+                        ToolTip.Tip="Зачёркнутый">
+                    <TextBlock Text="ab"
+                               TextDecorations="Strikethrough" />
+                </Button>
+                <Border Width="1"
+                        Height="18"
+                        Background="#30808080"
+                        Margin="4,0"
+                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Группа 3: Шрифт -->
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <ComboBox x:Name="FontFamilyComboBox"
+                          Width="105"
+                          Height="28"
+                          Margin="1"
+                          FontSize="11"
+                          SelectionChanged="FontFamilyComboBox_SelectionChanged"
+                          ToolTip.Tip="Шрифт редактора" />
+                <Border Width="1"
+                        Height="18"
+                        Background="#30808080"
+                        Margin="4,0"
+                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Группа 4: Размер шрифта -->
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <ComboBox x:Name="FontSizeComboBox"
+                          Width="56"
+                          Height="28"
+                          Margin="1"
+                          FontSize="11"
+                          SelectionChanged="FontSizeComboBox_SelectionChanged"
+                          ToolTip.Tip="Размер шрифта" />
+                <Button Classes="ToolbarBtn"
+                        Click="DecreaseFont_Click"
+                        ToolTip.Tip="Уменьшить шрифт">
+                    <TextBlock Text="-"
+                               FontWeight="Bold" />
+                </Button>
+                <Button Classes="ToolbarBtn"
+                        Click="IncreaseFont_Click"
+                        ToolTip.Tip="Увеличить шрифт">
+                    <TextBlock Text="+"
+                               FontWeight="Bold" />
+                </Button>
+                <Border Width="1"
+                        Height="18"
+                        Background="#30808080"
+                        Margin="4,0"
+                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Группа 5: Цвет текста -->
+            <Button Classes="ToolbarBtn"
+                    ToolTip.Tip="Цвет текста">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <StackPanel Spacing="6"
+                                    Width="170">
+                            <TextBlock Text="Выберите цвет тега:"
+                                       FontSize="11"
+                                       FontWeight="SemiBold" />
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#FF0000"
+                                        Tag="#FF0000"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#FF8800"
+                                        Tag="#FF8800"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#FFD700"
+                                        Tag="#FFD700"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#00AA00"
+                                        Tag="#00AA00"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#0088FF"
+                                        Tag="#0088FF"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#AA00FF"
+                                        Tag="#AA00FF"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#FF69B4"
+                                        Tag="#FF69B4"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#808080"
+                                        Tag="#808080"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#FFFFFF"
+                                        Tag="#FFFFFF"
+                                        Click="PresetColor_Click" />
+                                <Button Width="24"
+                                        Height="24"
+                                        Margin="2"
+                                        Background="#000000"
+                                        Tag="#000000"
+                                        Click="PresetColor_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+                <StackPanel Orientation="Horizontal"
+                            Spacing="4">
+                    <TextBlock Text="Цвет"
+                               VerticalAlignment="Center" />
+                    <Border x:Name="ColorSquare"
+                            Width="11"
+                            Height="11"
+                            Background="#FF0000"
+                            BorderBrush="#80808080"
+                            BorderThickness="1"
+                            VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+    </Border>
+</UserControl>

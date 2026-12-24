@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
+             xmlns:vm="using:RenPyTranslator.ViewModels"
+             x:Class="RenPyTranslator.Views.Controls.AppMenuControl"
+             x:DataType="vm:MainViewModel">
+    <Menu Background="Transparent">
+        <MenuItem Header="_Файл">
+            <MenuItem Header="_Создать проект из папки..."
+                      InputGesture="Ctrl+N"
+                      Command="{Binding CreateProjectCommand}" />
+            <MenuItem Header="_Открыть проект..."
+                      InputGesture="Ctrl+O"
+                      Command="{Binding OpenProjectCommand}" />
+            <Separator />
+            <MenuItem Header="_Экспорт перевода..."
+                      InputGesture="Ctrl+Shift+E"
+                      Command="{Binding ExportCommand}"
+                      IsEnabled="{Binding HasProject}" />
+            <Separator />
+            <MenuItem Header="Выхо_д"
+                      InputGesture="Alt+F4"
+                      Command="{Binding ExitCommand}" />
+        </MenuItem>
+        <MenuItem Header="_Правка">
+            <MenuItem Header="Сохранить и пропустить (В разработке)"/>
+            <MenuItem Header="Пропустить (В разработке)"/>
+        </MenuItem>
+        <MenuItem Header="_Вид">
+            <MenuItem Header="Свернуть все узлы (В разработке)"/>
+            <MenuItem Header="Развернуть все узлы (В разработке)"/>
+        </MenuItem>
+        <MenuItem Header="_Инструменты">
+            <MenuItem Header="Настройки... (В разработке)"/>
+        </MenuItem>
+        <MenuItem Header="_Справка">
+            <MenuItem Header="О программе (В разработке)"/>
+        </MenuItem>
+    </Menu>
+</UserControl>

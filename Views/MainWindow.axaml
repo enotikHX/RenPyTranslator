@@ -1,0 +1,144 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:vm="using:RenPyTranslator.ViewModels"
+        xmlns:controls="using:RenPyTranslator.Views.Controls"
+        x:Class="RenPyTranslator.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1000"
+        Height="600"
+        Title="RenPy Translator">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+N"
+                    Command="{Binding CreateProjectCommand}"/>
+        <KeyBinding Gesture="Ctrl+O"
+                    Command="{Binding OpenProjectCommand}"/>
+        <KeyBinding Gesture="Ctrl+Shift+E"
+                    Command="{Binding ExportCommand}"/>
+        <KeyBinding Gesture="Alt+F4"
+                    Command="{Binding ExitCommand}"/>
+    </Window.KeyBindings>
+    <DockPanel>
+        <!-- Верхнее меню -->
+        <controls:AppMenuControl DockPanel.Dock="Top" />
+
+        <!-- Панель проекта и языка -->
+        <Border DockPanel.Dock="Top"
+                Padding="12,6"
+                Background="#10808080"
+                BorderThickness="0,1,0,1"
+                BorderBrush="#30808080">
+            <StackPanel Orientation="Horizontal"
+                        Spacing="16">
+                <TextBlock Text="{Binding ProjectName, TargetNullValue='Проект не открыт'}"
+                           VerticalAlignment="Center"
+                           FontWeight="Bold" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="6"
+                            IsVisible="{Binding HasMultipleLanguages}">
+                    <TextBlock Text="Язык:"
+                               VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding AvailableLanguages}"
+                              SelectedItem="{Binding SelectedLanguage}"
+                              MinWidth="120" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Строка состояния снизу -->
+        <Border DockPanel.Dock="Bottom"
+                Padding="10,4"
+                Background="#15808080"
+                BorderThickness="0,1,0,0"
+                BorderBrush="#30808080">
+            <TextBlock Text="{Binding StatusMessage, TargetNullValue='Готов к работе'}"/>
+        </Border>
+
+        <!-- Основная 3-панельная область -->
+        <Grid ColumnDefinitions="200,3,*,3,360">
+            <!-- Левая панель: дерево файлов -->
+            <Border Grid.Column="0"
+                    Background="#08808080">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Файлы проекта"
+                               FontWeight="SemiBold"
+                               Margin="10,8,10,4"
+                               Opacity="0.7" />
+                    <TreeView ItemsSource="{Binding RootItems}"
+                              SelectedItem="{Binding SelectedNode}"
+                              Margin="4">
+                        <TreeView.Styles>
+                            <Style Selector="TreeViewItem"
+                                   x:DataType="vm:FolderNodeViewModel">
+                                <Setter Property="IsExpanded"
+                                        Value="{Binding IsExpanded, Mode=TwoWay}" />
+                            </Style>
+                        </TreeView.Styles>
+
+                        <TreeView.DataTemplates>
+                            <TreeDataTemplate DataType="{x:Type vm:FolderNodeViewModel}"
+                                              x:DataType="vm:FolderNodeViewModel"
+                                              ItemsSource="{Binding Children}">
+                                <TextBlock Text="{Binding Name, StringFormat='📁 {0}'}" />
+                            </TreeDataTemplate>
+                            <TreeDataTemplate DataType="{x:Type vm:FileNodeViewModel}"
+                                              x:DataType="vm:FileNodeViewModel">
+                                <TextBlock Text="{Binding Name, StringFormat='📄 {0}'}" />
+                            </TreeDataTemplate>
+                        </TreeView.DataTemplates>
+                    </TreeView>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1"
+                          Background="#30808080"
+                          ResizeDirection="Columns" />
+
+            <!-- Центральная панель: таблицы файла -->
+            <Grid Grid.Column="2"
+                  x:Name="CenterGrid"
+                  Margin="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="4" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Зона диалогов -->
+                <controls:EntriesTableControl Grid.Row="0"
+                                              IsVisible="{Binding HasDialogues}"
+                                              Title="{Binding DialogueEntries.Count, StringFormat='Диалоги ({0})'}"
+                                              IsTableVisible="{Binding ShowDialogues, Mode=TwoWay}"
+                                              ItemsSource="{Binding DialogueEntries}"
+                                              SelectedItem="{Binding SelectedEntry, Mode=TwoWay}" />
+
+                <GridSplitter Grid.Row="1"
+                              Background="#30808080"
+                              ResizeDirection="Rows"
+                              IsVisible="{Binding IsSplitterVisible}" />
+
+                <!-- Зона интерфейса -->
+                <controls:EntriesTableControl Grid.Row="2"
+                                              IsVisible="{Binding HasStrings}"
+                                              Title="{Binding StringEntries.Count, StringFormat='Интерфейс ({0})'}"
+                                              IsTableVisible="{Binding ShowStrings, Mode=TwoWay}"
+                                              ItemsSource="{Binding StringEntries}"
+                                              SelectedItem="{Binding SelectedEntry, Mode=TwoWay}" />
+
+            </Grid>
+
+            <GridSplitter Grid.Column="3"
+                          Background="#30808080"
+                          ResizeDirection="Columns" />
+
+            <!-- Правая панель: редактор перевода -->
+            <controls:TranslationEditorControl Grid.Column="4" />
+
+        </Grid>
+    </DockPanel>
+</Window>
