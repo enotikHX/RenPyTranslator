@@ -1,12 +1,13 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Media;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using RenPyTranslator.Services;
+using System;
 
 namespace RenPyTranslator.Views.Editor;
 
-public class SpaceDotRenderer() : IBackgroundRenderer
+public class SpaceDotRenderer : IBackgroundRenderer
 {
     private static readonly IBrush DotBrush = new SolidColorBrush(Color.FromArgb(140, 128, 128, 128));
 
@@ -20,6 +21,7 @@ public class SpaceDotRenderer() : IBackgroundRenderer
         }
 
         tv.EnsureVisualLines();
+        double halfSpace = tv.WideSpaceWidth / 2.0;
 
         foreach (var line in tv.VisualLines)
         {
@@ -42,7 +44,8 @@ public class SpaceDotRenderer() : IBackgroundRenderer
                 var segment = new TextSegment { StartOffset = lineStart + i, Length = 1 };
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(tv, segment))
                 {
-                    var center = new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
+                    double offsetX = Math.Min(rect.Width / 2.0, halfSpace);
+                    var center = new Point(rect.X + offsetX, rect.Y + rect.Height / 2.0);
                     drawingContext.DrawEllipse(DotBrush, null, center, 1.3, 1.3);
                 }
             }

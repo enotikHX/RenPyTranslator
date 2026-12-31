@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -11,8 +11,6 @@ public class ProjectFileEntity
     public int Id { get; set; }
 
     public string RelativePath { get; set; } = string.Empty;
-
     public ICollection<SourceLineEntity> SourceLines { get; set; } = [];
-
     public ICollection<TranslationEntryEntity> TranslationEntries { get; set; } = [];
 }

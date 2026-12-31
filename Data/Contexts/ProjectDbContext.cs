@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RenPyTranslator.Data.Entities.Project;
 using RenPyTranslator.Data.Entities.Shared;
@@ -9,11 +9,6 @@ public class ProjectDbContext : DbContext
 {
     private readonly string _dbFilePath;
 
-    public ProjectDbContext(string dbFilePath)
-    {
-        _dbFilePath = dbFilePath;
-    }
-
     public DbSet<ProjectInfoEntity> ProjectInfo => Set<ProjectInfoEntity>();
     public DbSet<ProjectFileEntity> ProjectFiles => Set<ProjectFileEntity>();
     public DbSet<SourceLineEntity> SourceLines => Set<SourceLineEntity>();
@@ -22,12 +17,18 @@ public class ProjectDbContext : DbContext
     public DbSet<GlossaryTermEntity> GlossaryTerms => Set<GlossaryTermEntity>();
     public DbSet<GlossaryVariationEntity> GlossaryVariations => Set<GlossaryVariationEntity>();
 
+    public ProjectDbContext(string dbFilePath)
+    {
+        _dbFilePath = dbFilePath;
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = _dbFilePath,
-            ForeignKeys = true
+            ForeignKeys = true,
+            Pooling = false
         }.ToString();
 
         optionsBuilder.UseSqlite(connectionString);

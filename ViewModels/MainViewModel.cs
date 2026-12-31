@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,6 +11,7 @@ using RenPyTranslator.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,6 +28,12 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<EntryRowViewModel> DialogueEntries { get; } = [];
     public ObservableCollection<EntryRowViewModel> StringEntries { get; } = [];
     public ObservableCollection<ValidationIssue> ValidationIssues { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateProjectCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenProjectCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
     public partial string? ProjectName { get; set; }
@@ -49,16 +56,20 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string? StatusMessage { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsDialoguesVisible))]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDialoguesVisible))]
     public partial bool ShowDialogues { get; set; } = true;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsDialoguesVisible))]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDialoguesVisible))]
     public partial bool HasDialogues { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStringsVisible))]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStringsVisible))]
     public partial bool ShowStrings { get; set; } = true;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStringsVisible))]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStringsVisible))]
     public partial bool HasStrings { get; set; }
 
     public bool IsDialoguesVisible => HasDialogues && ShowDialogues;
@@ -69,6 +80,8 @@ public partial class MainViewModel : ObservableObject
     public bool HasProject => _currentRtdbPath is not null;
 
     public void Attach(Window owner) => _owner = owner;
+
+    private bool CanExecuteProjectAction() => !IsBusy;
 
     partial void OnSelectedLanguageChanged(string? value)
     {
@@ -141,7 +154,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanExecuteProjectAction))]
     private async Task CreateProjectAsync()
     {
         if (_owner?.StorageProvider is not { } storage)
@@ -174,21 +187,38 @@ public partial class MainViewModel : ObservableObject
         }
 
         var rtdbPath = file.Path.LocalPath;
+        var sourceFolder = folders[0].Path.LocalPath;
         var projectName = Path.GetFileNameWithoutExtension(rtdbPath);
+        var progress = new Progress<string>(msg => StatusMessage = msg);
 
         try
         {
-            StatusMessage = "Идёт импорт файлов...";
-            await ProjectService.CreateProjectAsync(projectName, folders[0].Path.LocalPath, rtdbPath);
-            await OpenProjectInternalAsync(rtdbPath);
+            IsBusy = true;
+            StatusMessage = "Подготовка к импорту...";
+
+            var sw = Stopwatch.StartNew();
+
+            await Task.Run(() => ProjectService.CreateProjectAsync(
+                projectName,
+                sourceFolder,
+                rtdbPath,
+                progress));
+
+            sw.Stop();
+
+            await OpenProjectInternalAsync(rtdbPath, $"Проект создан за {sw.Elapsed.TotalSeconds:F2} сек.");
         }
         catch (Exception ex)
         {
             StatusMessage = $"Ошибка создания проекта: {ex.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanExecuteProjectAction))]
     private async Task OpenProjectAsync()
     {
         if (_owner?.StorageProvider is not { } storage)
@@ -211,7 +241,7 @@ public partial class MainViewModel : ObservableObject
         await OpenProjectInternalAsync(files[0].Path.LocalPath);
     }
 
-    private async Task OpenProjectInternalAsync(string rtdbPath)
+    private async Task OpenProjectInternalAsync(string rtdbPath, string? resultStatus = null)
     {
         try
         {
@@ -243,7 +273,7 @@ public partial class MainViewModel : ObservableObject
             SelectedEntry = null;
             SelectedLanguage = AvailableLanguages.FirstOrDefault();
 
-            StatusMessage = $"Проект «{ProjectName}» загружен.";
+            StatusMessage = resultStatus ?? $"Проект «{ProjectName}» загружен.";
         }
         catch (Exception ex)
         {
@@ -284,10 +314,13 @@ public partial class MainViewModel : ObservableObject
         foreach (var item in items)
         {
             if (item is FileNodeViewModel file)
+            {
                 return file;
+            }
 
             if (item is FolderNodeViewModel folder)
             {
+
                 var found = FindFirstFile(folder.Children);
                 if (found is not null)
                 {
@@ -295,11 +328,10 @@ public partial class MainViewModel : ObservableObject
                 }
             }
         }
-
         return null;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanExecuteProjectAction))]
     private async Task ExportAsync()
     {
         if (_currentRtdbPath is null || string.IsNullOrEmpty(SelectedLanguage))
@@ -307,31 +339,38 @@ public partial class MainViewModel : ObservableObject
             StatusMessage = "Нет открытого проекта или выбранного языка.";
             return;
         }
-
         if (_owner?.StorageProvider is not { } storage)
         {
             return;
         }
-
         var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
             Title = "Папка для экспорта перевода",
             AllowMultiple = false
         });
-
         if (folders.Count == 0)
         {
             return;
         }
-
+        var rtdbPath = _currentRtdbPath;
+        var exportFolder = folders[0].Path.LocalPath;
+        var language = SelectedLanguage;
         try
         {
-            await RenpyExportService.ExportAsync(_currentRtdbPath, folders[0].Path.LocalPath, SelectedLanguage);
-            StatusMessage = $"Экспорт в «{folders[0].Path.LocalPath}» завершён.";
+            IsBusy = true;
+            StatusMessage = "Идёт экспорт файлов...";
+            var sw = Stopwatch.StartNew();
+            await Task.Run(() => RenpyExportService.ExportAsync(rtdbPath, exportFolder, language));
+            sw.Stop();
+            StatusMessage = $"Экспорт в «{exportFolder}» завершён за {sw.Elapsed.TotalSeconds:F2} сек.";
         }
         catch (Exception ex)
         {
             StatusMessage = $"Ошибка экспорта: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
@@ -348,7 +387,14 @@ public partial class MainViewModel : ObservableObject
 
         if (SelectedEntry.IsInterface)
         {
-            model.TranslatedLine = new OldNewPair { New = text }.FormatNewLine(string.Empty);
+            var indent = OldNewPair.ExtractIndent(model.RawOriginalLine);
+
+            var (_, commentNew) = OldNewPair.ParseLine(model.TranslatedLine);
+
+            model.TranslatedLine = new OldNewPair {
+                New = text,
+                CommentNew = commentNew
+            }.FormatNewLine(indent);
         }
         else if (DialogueLine.TryParse(model.RawOriginalLine, out var dialogue))
         {
@@ -362,7 +408,6 @@ public partial class MainViewModel : ObservableObject
 
         model.HasValidationErrors = ValidationIssues.Any(i => i.Severity == ValidationSeverity.Error);
         SelectedEntry.TranslatedText = text;
-
         await ProjectService.SaveEntryAsync(_currentRtdbPath, model);
         StatusMessage = $"Строка {model.LineId} сохранена.";
     }
@@ -379,11 +424,9 @@ public partial class MainViewModel : ObservableObject
         {
             return;
         }
-
         var list = DialogueEntries.Contains(SelectedEntry)
             ? DialogueEntries
             : StringEntries;
-
         var index = list.IndexOf(SelectedEntry) + delta;
         if (index >= 0 && index < list.Count)
         {

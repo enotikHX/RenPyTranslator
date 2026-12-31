@@ -1,4 +1,4 @@
-п»їusing CommunityToolkit.HighPerformance.Buffers;
+using CommunityToolkit.HighPerformance.Buffers;
 using System;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -7,16 +7,32 @@ namespace RenPyTranslator.Core.Models;
 
 public partial struct DialogueLine : IEquatable<DialogueLine>
 {
-    [GeneratedRegex(@"^ *(?:(?<speaker>""[^""\\]*""|\w+) *(?:(?<at_flag>@) *)?(?:(?<attributes>[^""(#]+?) *)?)?(?<text>""(?:\\""|[^""])*"")(?: *(?<properties>\(.*\)))?(?: *(?<modifiers>[^#]+?))? *(?<comment>#.*)?$")]
+    [GeneratedRegex(
+        """
+        ^
+        [ ]*
+        (?:
+            (?<speaker>"[^"\\]*"|\w+) [ ]*
+            (?: (?<at_flag>@) [ ]* )?
+            (?: (?<attributes>[^"(\#]+?) [ ]* )?
+        )?
+        (?<text>"(?:\\"|[^"])*")
+        (?: [ ]* (?<properties>\(.*\)) )?
+        (?: [ ]* (?<modifiers>[^\#]+?) )?
+        [ ]*
+        (?<comment>\#.*)?
+        $
+        """,
+        RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex RenPyLinePattern();
 
-    public string? Speaker { get; set; } = null;
+    public string? Speaker { get; set; }
     public bool AtFlag { get; set; } = false;
-    public string? Attributes { get; set; } = null;
-    public string? Text { get; set; } = null;
-    public string? Properties { get; set; } = null;
-    public string? Modifiers { get; set; } = null;
-    public string? Comment { get; set; } = null;
+    public string? Attributes { get; set; }
+    public string? Text { get; set; }
+    public string? Properties { get; set; }
+    public string? Modifiers { get; set; }
+    public string? Comment { get; set; }
 
     public DialogueLine() { }
 
@@ -74,7 +90,7 @@ public partial struct DialogueLine : IEquatable<DialogueLine>
             return result;
         }
 
-        throw new FormatException($"Not a valid Ren'Py Dialogue Line: \"{line}\"");
+        throw new FormatException($"Некорректная строка диалога Ren'Py: \"{line}\"");
     }
 
     public static bool TryParse(string? line, out DialogueLine result)
@@ -161,7 +177,10 @@ public partial struct DialogueLine : IEquatable<DialogueLine>
             return StringPool.Shared.GetOrAdd(span);
         }
 
-        Span<char> buffer = stackalloc char[span.Length];
+        Span<char> buffer = span.Length <= 512
+            ? stackalloc char[span.Length]
+            : new char[span.Length];
+
         int pos = 0;
         bool lastWasSpace = false;
 

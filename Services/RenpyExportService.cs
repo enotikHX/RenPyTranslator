@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RenPyTranslator.Core.Models;
 using RenPyTranslator.Data;
 using System.IO;
@@ -54,11 +54,15 @@ public static class RenpyExportService
             await File.WriteAllTextAsync(outputPath, output.ToString(), encoding);
         }
     }
-    private static string ResolveLineContent(string sourceContent, string rawOriginalLine, string? translatedLine, bool isInterface)
+
+    private static string ResolveLineContent(
+        string sourceContent,
+        string rawOriginalLine,
+        string? translatedLine,
+        bool isInterface)
     {
         string indent = GetIndent(sourceContent);
 
-        // Наличие значащего текста перевода
         if (!string.IsNullOrWhiteSpace(translatedLine))
         {
             string translatedText = isInterface
@@ -88,6 +92,7 @@ public static class RenpyExportService
     private static string GetIndent(string line)
     {
         int indentEnd = 0;
+
         while (indentEnd < line.Length
             && char.IsWhiteSpace(line[indentEnd])
             && line[indentEnd] != '\n')

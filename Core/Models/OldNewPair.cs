@@ -1,14 +1,14 @@
-﻿using CommunityToolkit.HighPerformance.Buffers;
+using CommunityToolkit.HighPerformance.Buffers;
 using System;
 
 namespace RenPyTranslator.Core.Models;
 
-public partial struct OldNewPair : IEquatable<OldNewPair>
+public struct OldNewPair : IEquatable<OldNewPair>
 {
     public string Old { get; set; } = string.Empty;
     public string New { get; set; } = string.Empty;
-    public string? CommentOld { get; set; } = null;
-    public string? CommentNew { get; set; } = null;
+    public string? CommentOld { get; set; }
+    public string? CommentNew { get; set; }
 
     public OldNewPair() { }
 
@@ -44,14 +44,12 @@ public partial struct OldNewPair : IEquatable<OldNewPair>
         {
             if (span[i] == '"')
             {
-                // Считаем количество \ перед кавычкой
                 int backslashes = 0;
                 while (i - 1 - backslashes >= 0 && span[i - 1 - backslashes] == '\\')
                 {
                     backslashes++;
                 }
 
-                // Чётное - не экранирована
                 if (backslashes % 2 == 0)
                 {
                     closeQuoteIndex = i;
@@ -75,6 +73,23 @@ public partial struct OldNewPair : IEquatable<OldNewPair>
         return (text, comment);
     }
 
+    public static string ExtractIndent(string? rawLine)
+    {
+        if (string.IsNullOrEmpty(rawLine))
+        {
+            return "    ";
+        }
+
+        int len = 0;
+        while (len < rawLine.Length && char.IsWhiteSpace(rawLine[len]))
+        {
+            len++;
+        }
+
+        return len > 0
+            ? rawLine[..len]
+            : string.Empty;
+    }
 
     public readonly string FormatOldLine(string indent = "    ") => $"{indent}old \"{Old}\"{CommentOld}";
 

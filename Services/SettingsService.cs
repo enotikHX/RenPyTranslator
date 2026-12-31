@@ -1,8 +1,9 @@
-﻿using Avalonia.Media;
+using Avalonia.Media;
 using Microsoft.EntityFrameworkCore;
 using RenPyTranslator.Data;
 using RenPyTranslator.Data.Entities.Global;
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -20,7 +21,10 @@ public static class SettingsService
     public static async Task LoadAsync()
     {
         await using var db = DbContextFactory.CreateGlobalContext();
-        var dict = await db.AppSettings.ToDictionaryAsync(s => s.Key, s => s.Value);
+        var dict = await db.AppSettings
+            .AsNoTracking()
+            .ToDictionaryAsync(s => s.Key, s => s.Value);
+
         var instance = AppSettings.Instance;
 
         foreach (var prop in SerializableProperties)
@@ -38,9 +42,9 @@ public static class SettingsService
 
                 prop.SetValue(instance, converted);
             }
-            catch
+            catch (Exception ex)
             {
-                // Если значение в БД повреждено - оставляем значение по умолчанию
+                Debug.WriteLine($"[SettingsService] Не удалось прочитать настройку '{prop.Name}' ('{rawValue}'): {ex.Message}");
             }
         }
     }
@@ -49,6 +53,7 @@ public static class SettingsService
     {
         await using var db = DbContextFactory.CreateGlobalContext();
         var existing = await db.AppSettings.ToDictionaryAsync(s => s.Key);
+
         var instance = AppSettings.Instance;
 
         foreach (var prop in SerializableProperties)

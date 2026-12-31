@@ -1,4 +1,4 @@
-﻿namespace RenPyTranslator.ViewModels;
+namespace RenPyTranslator.ViewModels;
 
 public class FileNodeViewModel
 {

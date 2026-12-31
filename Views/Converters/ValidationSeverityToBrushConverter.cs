@@ -1,4 +1,4 @@
-﻿using Avalonia.Data.Converters;
+using Avalonia.Data.Converters;
 using Avalonia.Media;
 using RenPyTranslator.Core.Validation;
 using System;
@@ -6,7 +6,7 @@ using System.Globalization;
 
 namespace RenPyTranslator.Views.Converters;
 
-public sealed class ValidationSeverityToBrushConverter : IValueConverter
+public class ValidationSeverityToBrushConverter : IValueConverter
 {
     public static readonly ValidationSeverityToBrushConverter Instance = new();
 

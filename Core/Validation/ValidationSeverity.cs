@@ -1,4 +1,4 @@
-﻿namespace RenPyTranslator.Core.Validation;
+namespace RenPyTranslator.Core.Validation;
 
 public enum ValidationSeverity
 {

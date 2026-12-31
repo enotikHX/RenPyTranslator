@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RenPyTranslator.Core;
 using RenPyTranslator.Core.Parsing;
 using RenPyTranslator.Data;
@@ -14,12 +14,15 @@ namespace RenPyTranslator.Services;
 
 public static class ProjectService
 {
-    public static async Task CreateProjectAsync(string projectName, string sourceFolder, string outputRtdbPath)
+    public static async Task CreateProjectAsync(
+        string projectName,
+        string sourceFolder,
+        string outputRtdbPath,
+        IProgress<string>? progress = null)
     {
         await using var projectDb = await DbContextFactory.CreateNewProjectDatabaseAsync(outputRtdbPath);
         projectDb.ChangeTracker.AutoDetectChangesEnabled = false;
 
-        // Одна общая транзакция на весь импорт
         await using var transaction = await projectDb.Database.BeginTransactionAsync();
 
         projectDb.ProjectInfo.Add(new ProjectInfoEntity
@@ -33,24 +36,57 @@ public static class ProjectService
         await projectDb.SaveChangesAsync();
         projectDb.ChangeTracker.Clear();
 
-        var rpyFiles = Directory.EnumerateFiles(sourceFolder, "*.rpy", SearchOption.AllDirectories);
+        progress?.Report("Поиск файлов скриптов...");
+
+        var rpyFiles = Directory
+            .EnumerateFiles(sourceFolder, "*.rpy", AppConstants.RpyFileEnumerationOptions)
+            .ToArray();
+
+
+        int totalFiles = rpyFiles.Length;
+
         int fileId = 1;
         int pendingRows = 0;
+        int processedCount = 0;
+        int totalEntries = 0;
+        int lastReportedPercent = -1;
 
         foreach (var filePath in rpyFiles)
         {
+            processedCount++;
+            int currentPercent = processedCount * 100 / totalFiles;
+
+            if (currentPercent != lastReportedPercent)
+            {
+                lastReportedPercent = currentPercent;
+                progress?.Report($"Импорт: {currentPercent}% ({processedCount} / {totalFiles} файлов, с переводом: {fileId - 1}, строк: {totalEntries})...");
+            }
+
             var parseResult = RenpyParser.ParseFile(filePath, skipFilesWithoutTranslations: true);
             if (parseResult is null)
             {
                 continue;
             }
 
+            totalEntries += parseResult.TranslationEntries.Count;
+
+            if (pendingRows >= AppConstants.BatchRowLimit)
+            {
+                await projectDb.SaveChangesAsync();
+                projectDb.ChangeTracker.Clear();
+                pendingRows = 0;
+            }
+
             var relativePath = Path.GetRelativePath(sourceFolder, filePath).Replace('\\', '/');
+
             projectDb.ProjectFiles.Add(new ProjectFileEntity
             {
                 Id = fileId,
                 RelativePath = relativePath
             });
+
+            await projectDb.SaveChangesAsync();
+            projectDb.ChangeTracker.Clear();
 
             foreach (var sourceLine in parseResult.SourceLines)
             {
@@ -67,23 +103,15 @@ public static class ProjectService
 
             pendingRows += parseResult.SourceLines.Count + parseResult.TranslationEntries.Count;
             fileId++;
-
-            // Отправка строк в БД и очистка трекера
-            if (pendingRows >= AppConstants.BatchRowLimit)
-            {
-                await projectDb.SaveChangesAsync();
-                projectDb.ChangeTracker.Clear();
-                pendingRows = 0;
-            }
         }
 
-        // Дописываем остаток
         if (pendingRows > 0)
         {
             await projectDb.SaveChangesAsync();
             projectDb.ChangeTracker.Clear();
         }
 
+        progress?.Report("Завершение транзакции и сохранение индексов...");
         await transaction.CommitAsync();
         projectDb.ChangeTracker.AutoDetectChangesEnabled = true;
 
@@ -104,6 +132,7 @@ public static class ProjectService
                 LastOpenedAt = DateTime.Now
             });
         }
+
         await globalDb.SaveChangesAsync();
     }
 

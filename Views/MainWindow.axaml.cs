@@ -1,8 +1,10 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
+using RenPyTranslator.Core.Utilities;
 using RenPyTranslator.Services;
 using RenPyTranslator.ViewModels;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace RenPyTranslator.Views;
@@ -56,10 +58,38 @@ public partial class MainWindow : Window
             return;
         }
 
+        var savedRect = new PixelRect(
+            s.WindowPositionX,
+            s.WindowPositionY,
+            (int)s.WindowWidth,
+            (int)s.WindowHeight
+        );
+
+        bool isVisibleOnAnyScreen = false;
+        foreach (var screen in Screens.All)
+        {
+            // Оставляем запас минимум 50x50 пикселей, чтобы пользователь мог ухватиться за заголовок окна
+            var intersection = screen.WorkingArea.Intersect(savedRect);
+
+            if (intersection.Width >= 50 && intersection.Height >= 50)
+            {
+                isVisibleOnAnyScreen = true;
+                break;
+            }
+        }
+
+        if (!isVisibleOnAnyScreen)
+        {
+            // Если второй монитор отключили — открываем по центру основного экрана
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            return;
+        }
+
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = s.WindowWidth;
         Height = s.WindowHeight;
         Position = new PixelPoint(s.WindowPositionX, s.WindowPositionY);
+
         if (s.WindowState == WindowState.Maximized)
         {
             WindowState = WindowState.Maximized;

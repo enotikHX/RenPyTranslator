@@ -1,15 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace RenPyTranslator.Core.Validation;
 
 public static partial class RenpySyntaxValidator
 {
-    [GeneratedRegex(@"^#(?:[\da-fA-F]{3}|[\da-fA-F]{4}|[\da-fA-F]{6}|[\da-fA-F]{8})$")]
-    private static partial Regex HexColorPattern();
-
     private static readonly HashSet<string> StandardPairedTags = new(StringComparer.Ordinal)
     {
         "i", "b", "u", "s", "color", "size", "font", "alpha", "a",
@@ -26,6 +22,24 @@ public static partial class RenpySyntaxValidator
         'n', '\\', '\'', '"', ' ', '{', '}', '[', ']'
     ];
 
+    private static bool IsValidHexColor(ReadOnlySpan<char> value)
+    {
+        if (value.Length is not (4 or 5 or 7 or 9) || value[0] != '#')
+        {
+            return false;
+        }
+
+        foreach (char c in value[1..])
+        {
+            if (!char.IsAsciiHexDigit(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static ValidationResult Validate(string? translatedText, string? originalText = null)
     {
         if (string.IsNullOrEmpty(translatedText))
@@ -41,10 +55,28 @@ public static partial class RenpySyntaxValidator
 
         int i = 0;
         int len = translatedText.Length;
+        int consecutiveSpaces = 0;
 
         while (i < len)
         {
             char c = translatedText[i];
+
+            if (c != ' ')
+            {
+                consecutiveSpaces = 0;
+            }
+            else
+            {
+                consecutiveSpaces++;
+
+                if (consecutiveSpaces == 2)
+                {
+                    issues.Add(new ValidationIssue(
+                        ValidationSeverity.Warning,
+                        "Обнаружены повторяющиеся пробелы. При отображении в игре они схлопнутся в один. Используйте '\\ ' для сохранения отступа."
+                    ));
+                }
+            }
 
             // Экранированные последовательности
             if (c == '\\')
@@ -66,6 +98,8 @@ public static partial class RenpySyntaxValidator
                         $"Нестандартная escape-последовательность '\\{next}'."
                     ));
                 }
+
+                consecutiveSpaces = next == ' ' ? 1 : 0;
 
                 i += 2;
                 continue;
@@ -284,7 +318,7 @@ public static partial class RenpySyntaxValidator
 
         if (name is "color" or "outlinecolor"
             && arg is not null
-            && arg.StartsWith('#') && !HexColorPattern().IsMatch(arg))
+            && arg.StartsWith('#') && !IsValidHexColor(arg))
         {
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Error,

@@ -1,4 +1,4 @@
-﻿using RenPyTranslator.Data.Enums;
+using RenPyTranslator.Data.Enums;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RenPyTranslator.Data.Entities.Project;

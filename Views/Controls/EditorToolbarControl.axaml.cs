@@ -7,13 +7,15 @@ using Avalonia.Media;
 using AvaloniaEdit;
 using RenPyTranslator.Services;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 namespace RenPyTranslator.Views.Controls;
 
 public partial class EditorToolbarControl : UserControl
 {
+    private static readonly double[] FontSizes = [10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32];
+    private static readonly string[] FontFamilies = ["Consolas", "Cascadia Mono", "Courier New", "Segoe UI", "Arial"];
+
     public static readonly StyledProperty<TextEditor?> TargetEditorProperty =
         AvaloniaProperty.Register<EditorToolbarControl, TextEditor?>(nameof(TargetEditor));
 
@@ -22,9 +24,6 @@ public partial class EditorToolbarControl : UserControl
         get => GetValue(TargetEditorProperty);
         set => SetValue(TargetEditorProperty, value);
     }
-
-    private static readonly List<double> FontSizes = [10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32];
-    private static readonly List<string> FontFamilies = ["Consolas", "Cascadia Mono", "Courier New", "Segoe UI", "Arial"];
 
     private string _selectedHexColor = "#FF0000";
 
@@ -119,6 +118,20 @@ public partial class EditorToolbarControl : UserControl
         editor.Focus();
     }
 
+    private void StepFontSize(int step)
+    {
+        double current = AppSettings.Instance.EditorFontSize;
+        double next = step > 0
+            ? FontSizes.FirstOrDefault(s => s > current + 0.1)
+            : FontSizes.LastOrDefault(s => s < current - 0.1);
+
+        if (next > 0)
+        {
+            AppSettings.Instance.EditorFontSize = next;
+            FontSizeComboBox.SelectedItem = next;
+        }
+    }
+
     private void SelectAll_Click(object? sender, RoutedEventArgs e) => TargetEditor?.SelectAll();
     private void Cut_Click(object? sender, RoutedEventArgs e) => TargetEditor?.Cut();
     private void Copy_Click(object? sender, RoutedEventArgs e) => TargetEditor?.Copy();
@@ -128,6 +141,9 @@ public partial class EditorToolbarControl : UserControl
     private void Italic_Click(object? sender, RoutedEventArgs e) => WrapSelection("{i}", "{/i}");
     private void Underline_Click(object? sender, RoutedEventArgs e) => WrapSelection("{u}", "{/u}");
     private void Strikethrough_Click(object? sender, RoutedEventArgs e) => WrapSelection("{s}", "{/s}");
+
+    private void DecreaseFont_Click(object? sender, RoutedEventArgs e) => StepFontSize(-1);
+    private void IncreaseFont_Click(object? sender, RoutedEventArgs e) => StepFontSize(1);
 
     private void FontFamilyComboBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -143,20 +159,6 @@ public partial class EditorToolbarControl : UserControl
         {
             AppSettings.Instance.EditorFontSize = size;
         }
-    }
-
-    private void DecreaseFont_Click(object? sender, RoutedEventArgs e)
-    {
-        double next = Math.Max(10, AppSettings.Instance.EditorFontSize - 1);
-        AppSettings.Instance.EditorFontSize = next;
-        FontSizeComboBox.SelectedItem = FontSizes.FirstOrDefault(s => Math.Abs(s - next) < 0.1);
-    }
-
-    private void IncreaseFont_Click(object? sender, RoutedEventArgs e)
-    {
-        double next = Math.Min(36, AppSettings.Instance.EditorFontSize + 1);
-        AppSettings.Instance.EditorFontSize = next;
-        FontSizeComboBox.SelectedItem = FontSizes.FirstOrDefault(s => Math.Abs(s - next) < 0.1);
     }
 
     private void PresetColor_Click(object? sender, RoutedEventArgs e)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -6,8 +6,9 @@ namespace RenPyTranslator.Core.Utilities;
 
 public class PathExplorerComparer : IComparer<string>
 {
-    private readonly NaturalStringComparer _stringComparer = new();
     private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+
+    private readonly NaturalStringComparer _stringComparer = new();
 
     public int Compare(string? x, string? y)
     {
@@ -24,7 +25,6 @@ public class PathExplorerComparer : IComparer<string>
             return 1;
         }
 
-        // Разбиваем относительные пути на сегменты (папки и файлы)
         var xSegments = x.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
         var ySegments = y.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
 

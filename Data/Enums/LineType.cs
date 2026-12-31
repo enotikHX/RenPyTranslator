@@ -1,4 +1,4 @@
-﻿namespace RenPyTranslator.Data.Enums;
+namespace RenPyTranslator.Data.Enums;
 
 public enum LineType
 {

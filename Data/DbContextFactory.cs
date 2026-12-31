@@ -1,5 +1,6 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using RenPyTranslator.Core;
 using RenPyTranslator.Data.Contexts;
 using RenPyTranslator.Data.Entities.Shared;
 using System;
@@ -16,7 +17,8 @@ public static class DbContextFactory
 
     public static string GlobalDbPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RenPyTranslator",
+        AppConstants.PublisherName,
+        AppConstants.AppName,
         "global.db"
     );
 
@@ -41,6 +43,7 @@ public static class DbContextFactory
     {
         if (File.Exists(projectDbPath))
         {
+            SqliteConnection.ClearAllPools();
             File.Delete(projectDbPath);
         }
 
@@ -56,6 +59,10 @@ public static class DbContextFactory
         await db.Database.ExecuteSqlRawAsync($"PRAGMA application_id = {ProjectApplicationId};");
         await db.Database.ExecuteSqlRawAsync($"PRAGMA user_version = {ProjectSchemaVersion};");
 
+        // Без файлов -wal и -shm и балансровка скорости записи
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode = DELETE;");
+        await db.Database.ExecuteSqlRawAsync("PRAGMA synchronous = NORMAL;");
+
         return db;
     }
 
@@ -69,7 +76,8 @@ public static class DbContextFactory
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = projectDbPath,
-            Mode = SqliteOpenMode.ReadOnly
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
         }.ToString();
 
         await using var connection = new SqliteConnection(connectionString);

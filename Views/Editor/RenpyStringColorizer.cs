@@ -1,10 +1,11 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
@@ -12,24 +13,25 @@ namespace RenPyTranslator.Views.Editor;
 
 public partial class RenpyStringColorizer : DocumentColorizingTransformer
 {
-    [GeneratedRegex(@"^\{(?<closing_bracket_slash>/)?(?<tag_name>[a-zA-Z\d_]+)?(?<equals_sign>=)?(?<attribute>(?:[^}\\]|\\.)*)?(?<!\\)\}$")]
+    [GeneratedRegex(
+        """
+        ^
+        (?<opening_bracket>\{)
+        (?<closing_bracket_slash>/)?
+        (?<tag_name>[a-zA-Z\d_]+)?
+        (?<equals_sign>=)?
+        (?<attribute>(?:[^\}\\]|\\.)*)?
+        (?<!\\)
+        (?<closing_bracket>\})
+        $
+        """,
+        RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex SingleTagStructureRegex();
+
+    private static readonly SearchValues<char> EscapableChars = SearchValues.Create(@"n\'"" {}[]");
 
     private readonly record struct TagSpan(int StartIndex, int Length, Match StructureMatch);
     private readonly record struct EscapeSpan(int StartIndex, int Length, bool IsEscapedSpace);
-
-    public RenpyStringColorizer()
-    {
-        if (App.Current != null)
-        {
-            App.Current.ActualThemeVariantChanged += OnThemeVariantChanged;
-        }
-    }
-
-    private void OnThemeVariantChanged(object? sender, EventArgs e)
-    {
-        CurrentContext?.TextView?.Redraw();
-    }
 
     protected override void ColorizeLine(DocumentLine line)
     {
@@ -64,7 +66,7 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
             if (c == '\\' && i + 1 < len)
             {
                 char next = text[i + 1];
-                if (next is 'n' or '\\' or '\'' or '"' or ' ' or '{' or '}' or '[' or ']')
+                if (EscapableChars.Contains(next))
                 {
                     escapes.Add(new EscapeSpan(i, 2, next == ' '));
                     i += 2;
@@ -129,6 +131,7 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
         var boldStack = new Stack<bool>();
         var underlineStack = new Stack<bool>();
         var strikeStack = new Stack<bool>();
+        var plainStack = new Stack<bool>();
         var colorStack = new Stack<IBrush?>();
         int lastIndex = 0;
 
@@ -136,9 +139,15 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
         {
             if (to > from)
             {
-                ApplyTextStyles(lineStartOffset + from, lineStartOffset + to,
-                    italicStack.Count > 0, boldStack.Count > 0,
-                    underlineStack.Count > 0, strikeStack.Count > 0,
+                bool isPlain = plainStack.Count > 0;
+
+                ApplyTextStyles(
+                    lineStartOffset + from,
+                    lineStartOffset + to,
+                    !isPlain && italicStack.Count > 0,
+                    !isPlain && boldStack.Count > 0,
+                    !isPlain && underlineStack.Count > 0,
+                    !isPlain && strikeStack.Count > 0,
                     colorStack.TryPeek(out var brush) ? brush : null);
             }
         }
@@ -165,12 +174,8 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
                 case ("s", false): strikeStack.Push(true); break;
                 case ("s", true): strikeStack.TryPop(out _); break;
 
-                case ("plain", false):
-                    italicStack.Clear();
-                    boldStack.Clear();
-                    underlineStack.Clear();
-                    strikeStack.Clear();
-                    break;
+                case ("plain", false): plainStack.Push(true); break;
+                case ("plain", true): plainStack.TryPop(out _); break;
 
                 case ("color", false):
                     colorStack.Push(TryParseColor(match.Groups["attribute"].Value));
@@ -186,8 +191,14 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
         ApplyRange(lastIndex, text.Length);
     }
 
-
-    private void ApplyTextStyles(int start, int end, bool isItalic, bool isBold, bool isUnderline, bool isStrike, IBrush? customColor)
+    private void ApplyTextStyles(
+        int start,
+        int end,
+        bool isItalic,
+        bool isBold,
+        bool isUnderline,
+        bool isStrike,
+        IBrush? customColor)
     {
         if (start >= end)
         {
@@ -196,7 +207,7 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
 
         ChangeLinePart(start, end, e =>
         {
-            if (customColor != null)
+            if (customColor is not null)
             {
                 e.TextRunProperties.SetForegroundBrush(customColor);
             }
@@ -230,6 +241,7 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
                         StrokeThickness = 1
                     });
                 }
+
                 if (isStrike)
                 {
                     decorations.Add(new TextDecoration
@@ -286,7 +298,7 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
 
             ChangeLinePart(tagOffset, tagOffset + tag.Length, e => e.TextRunProperties.SetBackgroundBrush(tagBgBrush));
 
-            ApplyGroupStyle(match, "open_bracket", tagOffset, e => e.TextRunProperties.SetForegroundBrush(bracketBrush));
+            ApplyGroupStyle(match, "opening_bracket", tagOffset, e => e.TextRunProperties.SetForegroundBrush(bracketBrush));
             ApplyGroupStyle(match, "closing_bracket_slash", tagOffset, e => e.TextRunProperties.SetForegroundBrush(bracketBrush));
             ApplyGroupStyle(match, "closing_bracket", tagOffset, e => e.TextRunProperties.SetForegroundBrush(bracketBrush));
             ApplyGroupStyle(match, "equals_sign", tagOffset, e => e.TextRunProperties.SetForegroundBrush(equalsBrush));
@@ -314,45 +326,34 @@ public partial class RenpyStringColorizer : DocumentColorizingTransformer
     private static IBrush GetThemeBrush(TextView? textView, string key, IBrush defaultBrush)
     {
         var themeVariant = Application.Current?.ActualThemeVariant ?? ThemeVariant.Default;
-
-        if (textView != null
+        if (textView is not null
             && textView.TryFindResource(key, themeVariant, out var tvRes)
             && tvRes is IBrush tvBrush)
         {
             return tvBrush;
         }
-
-        if (Application.Current != null
+        if (Application.Current is not null
             && Application.Current.TryFindResource(key, themeVariant, out var appRes)
             && appRes is IBrush appBrush)
+
         {
             return appBrush;
         }
-
         return defaultBrush;
     }
 
     private static IBrush? TryParseColor(string colorHex)
     {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(colorHex))
-            {
-                return null;
-            }
-
-            if (!colorHex.StartsWith('#'))
-            {
-                colorHex = $"#{colorHex}";
-            }
-
-            return Color.TryParse(colorHex, out var color)
-                ? new SolidColorBrush(color)
-                : null;
-        }
-        catch
+        if (string.IsNullOrWhiteSpace(colorHex))
         {
             return null;
         }
+        if (!colorHex.StartsWith('#'))
+        {
+            colorHex = $"#{colorHex}";
+        }
+        return Color.TryParse(colorHex, out var color)
+            ? new SolidColorBrush(color)
+            : null;
     }
 }

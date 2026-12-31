@@ -9,16 +9,24 @@ namespace RenPyTranslator.Views.Controls;
 public partial class EntriesTableControl : UserControl
 {
     public static readonly StyledProperty<string> TitleProperty =
-        AvaloniaProperty.Register<EntriesTableControl, string>(nameof(Title), string.Empty);
+        AvaloniaProperty.Register<EntriesTableControl, string>(
+            nameof(Title),
+            string.Empty);
 
     public static readonly StyledProperty<bool> IsTableVisibleProperty =
-        AvaloniaProperty.Register<EntriesTableControl, bool>(nameof(IsTableVisible), true, defaultBindingMode: BindingMode.TwoWay);
+        AvaloniaProperty.Register<EntriesTableControl, bool>(
+            nameof(IsTableVisible),
+            true,
+            defaultBindingMode: BindingMode.TwoWay);
 
     public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
-        AvaloniaProperty.Register<EntriesTableControl, IEnumerable?>(nameof(ItemsSource));
+        AvaloniaProperty.Register<EntriesTableControl, IEnumerable?>(
+            nameof(ItemsSource));
 
     public static readonly StyledProperty<EntryRowViewModel?> SelectedItemProperty =
-        AvaloniaProperty.Register<EntriesTableControl, EntryRowViewModel?>(nameof(SelectedItem), defaultBindingMode: BindingMode.TwoWay);
+        AvaloniaProperty.Register<EntriesTableControl, EntryRowViewModel?>(
+            nameof(SelectedItem),
+            defaultBindingMode: BindingMode.TwoWay);
 
     public string Title
     {

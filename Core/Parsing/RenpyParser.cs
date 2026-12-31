@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.HighPerformance.Buffers;
+using CommunityToolkit.HighPerformance.Buffers;
 using RenPyTranslator.Core.Models;
 using RenPyTranslator.Data.Entities.Project;
 using RenPyTranslator.Data.Enums;
@@ -28,13 +28,6 @@ public static partial class RenpyParser
         if (!File.Exists(filePath))
         {
             throw new FileNotFoundException("Файл не найден.", filePath);
-        }
-
-        string[] lines = File.ReadAllLines(filePath);
-
-        if (lines.Length == 0)
-        {
-            return null;
         }
 
         var sourceLines = new List<SourceLineEntity>();
@@ -81,10 +74,10 @@ public static partial class RenpyParser
             miscStartLine = -1;
         }
 
-        for (int i = 0; i < lines.Length; i++)
+        int lineNumber = 0;
+        foreach (string line in File.ReadLines(filePath))
         {
-            string line = lines[i];
-            int lineNumber = i + 1;
+            lineNumber++;
 
             var trimmedStart = line.AsSpan().TrimStart();
 
@@ -229,7 +222,7 @@ public static partial class RenpyParser
                                 LineId = $"strings#{strIndex}",
                                 TargetLineNumber = lineNumber,
                                 RawOriginalLine = pendingOldLine,
-                                TranslatedLine = string.IsNullOrEmpty(newText) ? null : line
+                                TranslatedLine = !string.IsNullOrEmpty(newText) ? line : null
                             });
 
                             pendingOldLine = null;
@@ -268,6 +261,11 @@ public static partial class RenpyParser
             }
         }
 
+        if (lineNumber == 0)
+        {
+            return null;
+        }
+
         FlushMisc();
 
         var result = new ParsedFileResult(sourceLines, entries);
@@ -287,6 +285,7 @@ public static partial class RenpyParser
         }
 
         ReadOnlySpan<char> rest = trimmedStart[keyword.Length..].TrimStart();
+
         return !rest.IsEmpty && rest[0] == '"';
     }
 }

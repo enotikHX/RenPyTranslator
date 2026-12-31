@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Data;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
@@ -9,8 +9,6 @@ namespace RenPyTranslator.Views.Editor;
 public static class TextEditorExtensions
 {
     private static bool _isNormalizingText;
-
-    // Доп. свойства редакторов
     public static readonly AttachedProperty<string> TextProperty =
         AvaloniaProperty.RegisterAttached<TextEditor, string>(
             "Text",
@@ -37,14 +35,20 @@ public static class TextEditorExtensions
         EnableRenpySyntaxProperty.Changed.AddClassHandler<TextEditor>(OnEnableRenpySyntaxChanged);
     }
 
-    public static string GetText(TextEditor element) => element.GetValue(TextProperty);
-    public static void SetText(TextEditor element, string value) => element.SetValue(TextProperty, value);
+    public static string GetText(TextEditor element) =>
+        element.GetValue(TextProperty);
+    public static void SetText(TextEditor element, string value) =>
+        element.SetValue(TextProperty, value);
 
-    public static bool GetShowTabs(TextEditor element) => element.GetValue(ShowTabsProperty);
-    public static void SetShowTabs(TextEditor element, bool value) => element.SetValue(ShowTabsProperty, value);
+    public static bool GetShowTabs(TextEditor element) =>
+        element.GetValue(ShowTabsProperty);
+    public static void SetShowTabs(TextEditor element, bool value) =>
+        element.SetValue(ShowTabsProperty, value);
 
-    public static bool GetEnableRenpySyntax(TextEditor element) => element.GetValue(EnableRenpySyntaxProperty);
-    public static void SetEnableRenpySyntax(TextEditor element, bool value) => element.SetValue(EnableRenpySyntaxProperty, value);
+    public static bool GetEnableRenpySyntax(TextEditor element) =>
+        element.GetValue(EnableRenpySyntaxProperty);
+    public static void SetEnableRenpySyntax(TextEditor element, bool value) =>
+        element.SetValue(EnableRenpySyntaxProperty, value);
 
     private static void OnTextChanged(TextEditor editor, AvaloniaPropertyChangedEventArgs e)
     {

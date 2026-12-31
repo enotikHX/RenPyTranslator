@@ -1,10 +1,10 @@
-﻿using Avalonia.Data.Converters;
+using Avalonia.Data.Converters;
 using System;
 using System.Globalization;
 
 namespace RenPyTranslator.Views.Converters;
 
-public sealed class UnderscoreWrapConverter : IValueConverter
+public class UnderscoreWrapConverter : IValueConverter
 {
     public static readonly UnderscoreWrapConverter Instance = new();
 
