@@ -10,11 +10,11 @@
              x:DataType="vm:MainViewModel">
     <Menu Background="Transparent">
         <MenuItem Header="_Файл">
-            <MenuItem Header="_Создать проект из папки..."
+            <MenuItem Header="_Импортировать папку игры..."
                       InputGesture="Ctrl+N"
                       Command="{Binding CreateProjectCommand}" />
 
-            <MenuItem Header="_Открыть проект..."
+            <MenuItem Header="_Открыть файл проекта..."
                       InputGesture="Ctrl+O"
                       Command="{Binding OpenProjectCommand}" />
 
