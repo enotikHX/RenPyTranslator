@@ -1,3 +1,5 @@
+#:property TargetFramework=net10.0
+
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -58,6 +60,8 @@ public static class PublishTool
         {
             File.Delete(pdb);
         }
+
+        Console.WriteLine("Packaging archives...");
 
         var hashLines = new string[Targets.Length];
         for (var i = 0; i < Targets.Length; i++)

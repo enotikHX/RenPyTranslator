@@ -80,7 +80,7 @@ public partial class MainWindow : Window
 
         if (!isVisibleOnAnyScreen)
         {
-            // Если второй монитор отключили — открываем по центру основного экрана
+            // Если второй монитор отключили - открываем по центру основного экрана
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             return;
         }
