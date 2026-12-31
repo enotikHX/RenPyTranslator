@@ -14,6 +14,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Remove="Tools\**" />
+        <None Include="Tools\**" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Avalonia"
                           Version="12.1.1" />
         <PackageReference Include="Avalonia.AvaloniaEdit"
