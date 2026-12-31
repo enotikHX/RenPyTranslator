@@ -1,10 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
-using RenPyTranslator.Core.Utilities;
+using Avalonia.Threading;
 using RenPyTranslator.Services;
 using RenPyTranslator.ViewModels;
 using System.ComponentModel;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace RenPyTranslator.Views;
@@ -12,6 +11,7 @@ namespace RenPyTranslator.Views;
 public partial class MainWindow : Window
 {
     private bool _suppressSave;
+    private bool _restoreMaximizedOnOpen;
 
     public MainWindow()
     {
@@ -26,28 +26,40 @@ public partial class MainWindow : Window
 
         RestoreBounds();
 
-        PositionChanged += (_, _) => TrackNormalBounds();
-        SizeChanged += (_, _) => TrackNormalBounds();
+        Opened += (_, _) =>
+        {
+            if (_restoreMaximizedOnOpen)
+            {
+                WindowState = WindowState.Maximized;
+            }
+        };
+
+        PositionChanged += (_, _) => ScheduleTrackNormalBounds();
+        SizeChanged += (_, _) => ScheduleTrackNormalBounds();
         Closing += async (_, _) => await SaveBoundsAsync();
     }
 
-    // Записывает геометрию только в Normal-состоянии и только если окно не закрывается
-    private void TrackNormalBounds()
+    private void ScheduleTrackNormalBounds()
     {
         if (_suppressSave)
         {
             return;
         }
 
-        if (WindowState == WindowState.Normal)
+        Dispatcher.UIThread.Post(() =>
         {
+            if (_suppressSave || WindowState != WindowState.Normal)
+            {
+                return;
+            }
+
             var s = AppSettings.Instance;
             s.WindowWidth = Width;
             s.WindowHeight = Height;
             s.WindowPositionX = Position.X;
             s.WindowPositionY = Position.Y;
             s.HasSavedWindowBounds = true;
-        }
+        }, DispatcherPriority.Background);
     }
 
     private void RestoreBounds()
@@ -82,6 +94,7 @@ public partial class MainWindow : Window
         {
             // Если второй монитор отключили - открываем по центру основного экрана
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            _restoreMaximizedOnOpen = s.WindowState == WindowState.Maximized;
             return;
         }
 
@@ -89,16 +102,12 @@ public partial class MainWindow : Window
         Width = s.WindowWidth;
         Height = s.WindowHeight;
         Position = new PixelPoint(s.WindowPositionX, s.WindowPositionY);
-
-        if (s.WindowState == WindowState.Maximized)
-        {
-            WindowState = WindowState.Maximized;
-        }
+        _restoreMaximizedOnOpen = s.WindowState == WindowState.Maximized;
     }
 
     private async Task SaveBoundsAsync()
     {
-        _suppressSave = true; // блокируем TrackNormalBounds во время закрытия
+        _suppressSave = true;
 
         var s = AppSettings.Instance;
         s.WindowState = WindowState == WindowState.Minimized
